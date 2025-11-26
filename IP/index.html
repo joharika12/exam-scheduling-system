@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>University Exam Scheduler</title>
+  <meta name="description" content="Graph coloring based final exam scheduler with hierarchical visualization">
+  <link href="style.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="auth.js"></script>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <i class="fas">🎓</i>
+      <h3>Exam Scheduler</h3>
+      <div style="margin-left:auto; display:flex; align-items:center; gap:12px;">
+        <span id="userBadge" class="tagline"></span>
+        <button class="btn btn-outline" id="logoutBtn" title="Logout">Logout</button>
+      </div>
+    </div>
+    <ul class="nav-links">
+      <li class="nav-item active" data-section="dashboard"><span>Dashboard</span></li>
+      <li class="nav-item" data-section="branches"><span>Branches</span></li>
+      <li class="nav-item" data-section="courses"><span>Courses</span></li>
+      <li class="nav-item" data-section="enrollments"><span>Enrollments</span></li>
+      <li class="nav-item" data-section="rooms"><span>Rooms</span></li>
+      <li class="nav-item" data-section="schedule"><span>Schedule</span></li>
+      <li class="nav-item" data-section="timetable"><span>Timetable</span></li>
+      <li class="nav-item" data-section="visualization"><span>Visualization</span></li>
+    </ul>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <header class="header">
+      <div class="logo">
+        <i class="fas">📅</i>
+        <h1>University Final Exam Scheduler</h1>
+      </div>
+      <p class="tagline">Graph coloring + clean visualization to avoid student conflicts</p>
+    </header>
+
+    <main>
+      <!-- Dashboard -->
+      <section id="dashboard" class="content-section">
+        <h2>Dashboard</h2>
+        <div class="dashboard-stats">
+          <div class="stat-card"><i>🏫</i><h3>Branches</h3><p id="branchCount">0</p></div>
+          <div class="stat-card"><i>📘</i><h3>Courses</h3><p id="courseCount">0</p></div>
+          <div class="stat-card"><i>👩‍🎓</i><h3>Students</h3><p id="studentCount">0</p></div>
+          <div class="stat-card"><i>🗓️</i><h3>Exam Days</h3><p id="examDays">0</p></div>
+        </div>
+
+        <div class="section">
+          <button class="btn btn-primary" id="loadSampleBtn">Load Sample Data</button>
+          <button class="btn btn-outline" id="clearAllBtn">Clear All</button>
+        </div>
+
+        <div class="recent-activity">
+          <h3>Recent Activity</h3>
+          <div id="activityLog" class="activity-log"></div>
+        </div>
+      </section>
+
+      <!-- Branches -->
+      <section id="branches" class="content-section" style="display:none;">
+        <h2>Manage Branches</h2>
+        <div class="form-group">
+          <div class="input-group">
+            <input type="text" id="branchName" placeholder="e.g., CSE, ECE, EEE, MECH, CIVIL"/>
+            <button class="btn btn-primary" id="addBranchBtn">Add Branch</button>
+          </div>
+        </div>
+        <div class="data-table">
+          <h3>Branches</h3>
+          <div id="branchesList" class="table-responsive"></div>
+        </div>
+      </section>
+
+      <!-- Courses -->
+      <section id="courses" class="content-section" style="display:none;">
+        <h2>Manage Courses</h2>
+        <div class="form-group">
+          <div class="input-row">
+            <select id="branchSelect" class="select-custom">
+              <option value="">Select Branch</option>
+            </select>
+            <input type="text" id="courseName" placeholder="Course name (e.g., Algorithms)"/>
+            <button class="btn btn-primary" id="addCourseBtn">Add Course</button>
+          </div>
+        </div>
+        <div class="data-table">
+          <h3>Courses</h3>
+          <div id="coursesList" class="table-responsive"></div>
+        </div>
+      </section>
+
+      <!-- Enrollments -->
+      <section id="enrollments" class="content-section" style="display:none;">
+        <h2>Enrollments (Conflicts)</h2>
+        <div class="section">
+          <p>Upload CSV with <b>studentId,courseId</b> (one enrollment per row). Example:</p>
+          <pre class="code-block">S1,c-algo
+S1,c-ds
+S2,c-db
+S2,c-algo
+S3,c-os</pre>
+          <div class="input-row">
+            <input type="file" id="csvInput" accept=".csv"/>
+            <button class="btn btn-secondary" id="importCsvBtn">Import CSV</button>
+          </div>
+          <p class="mt-1">Or keep blank; the scheduler still enforces <b>one exam per day per branch</b>.</p>
+        </div>
+        <div class="data-table">
+          <h3>Imported Enrollments</h3>
+          <div id="enrollmentsList" class="table-responsive"></div>
+        </div>
+      </section>
+
+      <!-- Rooms -->
+      <section id="rooms" class="content-section" style="display:none;">
+        <h2>Rooms (Capacity: up to 2 branches × 30 each per session)</h2>
+        <div class="form-group">
+          <div class="input-row">
+            <input type="text" id="roomName" placeholder="Room (e.g., A101)" class="form-control"/>
+            <button class="btn btn-primary" id="addRoomBtn">Add Room</button>
+            <button class="btn btn-outline" id="seedRoomsBtn">Seed 10 Rooms</button>
+          </div>
+        </div>
+        <div class="data-table">
+          <h3>Available Rooms</h3>
+          <div id="roomsList" class="table-responsive"></div>
+        </div>
+        <p class="mt-2">Each room per session may host at most <b>two branches</b>, up to <b>30 students from each</b>.</p>
+      </section>
+
+      <!-- Schedule -->
+      <section id="schedule" class="content-section" style="display:none;">
+        <h2>Generate Schedule</h2>
+        <div class="filter-section">
+          <div class="input-row">
+            <!-- Branch filter -->
+            <select id="branchFilter" class="select-custom">
+              <option value="">All Branches</option>
+            </select>
+
+            <!-- NEW: Date filter (does NOT affect generation, only view) -->
+            <input type="date" id="dateFilter" />
+
+            <!-- Generation start date (controls when the first exam day is) -->
+            <input type="date" id="startDate"/>
+            <button class="btn btn-primary" id="generateBtn">Generate / Refresh Schedule</button>
+          </div>
+          <p class="hint">Use <b>Branch</b> and <b>Date</b> to filter the views. <b>Start Date</b> is only for creating the schedule.</p>
+        </div>
+        <div id="scheduleTable" class="schedule-table"></div>
+      </section>
+
+      <!-- Timetable (Branch-wise) -->
+      <section id="timetable" class="content-section" style="display:none;">
+        <h2>Branch-wise Timetable (AM(9:00AM - 12:00PM)and PM(1:00PM - 4:00PM))</h2>
+        <div class="section">
+          <div class="input-row">
+            <button class="btn btn-secondary" id="buildTimetableBtn">Build / Refresh Timetable</button>
+            <button class="btn btn-outline" id="exportRoomTimetableCSV">Export Timetable CSV</button>
+          </div>
+          <p class="hint mt-1">
+            Same-branch students are scheduled at the <b>same time</b>. Only AM (9:00–12:00) and PM (1:00–4:00) sessions are used.
+            If capacity is insufficient, you’ll get an “unplaced” warning.
+          </p>
+        </div>
+        <div id="timetableWrap"></div>
+      </section>
+
+      <!-- Visualization -->
+      <section id="visualization" class="content-section" style="display:none;">
+        <h2>Schedule Visualization</h2>
+        <div id="graph" class="graph-container"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>VIGNAN INSTITUTE OF TECHNOLOGY AND SCIENCE</p>
+      <p>© 2025 University Exam Scheduler • Built with D3, DSATUR, and love</p>
+    </footer>
+  </div>
+
+  <script src="graph.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // router + timetable hooks + auth check
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check authentication first
+      if (window.auth) {
+        const user = window.auth.currentUser();
+        if (!user) {
+          window.location.href = 'login.html';
+          return;
+        }
+        
+        // Update UI based on role
+        const userBadge = document.getElementById('userBadge');
+        if (userBadge) {
+          userBadge.textContent = `${user.username} (${user.role})`;
+        }
+        
+        // Apply role-based UI gating
+        window.auth.enforceStudentReadOnly();
+      } else {
+        console.error('Auth module not loaded');
+      }
+
+      // Setup navigation
+      const navItems = document.querySelectorAll('.nav-item');
+      const sections = document.querySelectorAll('.content-section');
+      navItems.forEach(item => {
+        item.addEventListener('click', () => {
+          if (window.auth && !window.auth.currentUser()) {
+            window.location.href = 'login.html';
+            return;
+          }
+          navItems.forEach(n => n.classList.remove('active'));
+          item.classList.add('active');
+          sections.forEach(s => s.style.display = 'none');
+          const id = item.getAttribute('data-section');
+          document.getElementById(id).style.display = 'block';
+          if (id === 'visualization') window.dispatchEvent(new Event('resize'));
+        });
+      });
+      document.getElementById('dashboard').style.display = 'block';
+
+      // Setup timetable hooks
+      const buildBtn = document.getElementById('buildTimetableBtn');
+      const exportBtn = document.getElementById('exportRoomTimetableCSV');
+      if (buildBtn) buildBtn.addEventListener('click', () => {
+        if (window.auth && !window.auth.currentUser()) {
+          window.location.href = 'login.html';
+          return;
+        }
+        window.__buildTimetable && window.__buildTimetable();
+      });
+      
+      if (exportBtn) exportBtn.addEventListener('click', () => {
+        if (window.auth && !window.auth.currentUser()) {
+          window.location.href = 'login.html';
+          return;
+        }
+        window.__exportTimetableCSV && window.__exportTimetableCSV();
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Register • Exam Scheduler</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body style="display:block;background:var(--body-bg);">
+  <div class="auth-page">
+    <div class="auth-card" style="text-align:center;">
+      <h1 style="margin-bottom:6px;">Create your account</h1>
+      <p class="tagline">VIGNAN INSTITUTE OF TECHNOLOGY AND SCIENCE</p>
+    </div>
+
+    <div class="auth-card">
+      <form class="auth-form" onsubmit="return false;">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="regUser" placeholder="e.g., priya.m or admin01"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPass" placeholder="Min 4 characters"/>
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select id="regRole" class="select-custom">
+            <option value="student">Student (view-only)</option>
+            <option value="management">Management (full access)</option>
+          </select>
+        </div>
+
+        <div class="auth-actions">
+          <button class="btn btn-primary" id="regBtn">Create account</button>
+          <a class="btn btn-outline" href="login.html">Back to Login</a>
+        </div>
+
+        <div id="regMsg" class="mt-2" style="color:var(--danger-color);"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    // If already logged in, go to app
+    if (window.auth?.currentUser()) window.location.href = "index.html";
+
+    document.getElementById("regBtn").onclick = () => {
+      const u = document.getElementById("regUser").value;
+      const p = document.getElementById("regPass").value;
+      const r = document.getElementById("regRole").value;
+      const msg = document.getElementById("regMsg");
+      msg.textContent = "";
+      try {
+        if ((p || "").length < 4) throw new Error("Password too short.");
+        window.auth.register({ username: u, password: p, role: r });
+        window.auth.login({ username: u, password: p });
+        window.location.href = "index.html";
+      } catch (e) {
+        msg.textContent = e.message || "Registration failed.";
+      }
+    };
+  </script>
+</body>
+</html>
